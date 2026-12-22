@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "WhaleNet"
-include(":app")
+include(":app", ":core:model")
