@@ -20,7 +20,8 @@
 - [x] Initial unit tests for registry, ranking, and lifecycle
 - [ ] Validated import schema for a selected provider format
 - [ ] Encrypted local storage for credentials
-- [ ] Android VpnService consent and lifecycle implementation
+- [x] Android VpnService platform registration and fail-closed lifecycle scaffold
+- [ ] Activity consent flow wired to a real provider adapter
 
 ## Stage 3 — Provider integrations
 - [ ] Choose first supported provider/protocol integration
@@ -35,6 +36,7 @@
 - [ ] Explore multi-path only when explicitly supported
 
 ## Stage 5 — Release readiness
+- [ ] Gradle wrapper and reproducible debug build
 - [ ] Security and dependency review
 - [ ] Device and Android-version testing
 - [ ] Localization and accessibility review
