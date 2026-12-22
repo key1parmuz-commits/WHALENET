@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WHALE NET</string>
+    <string name="tagline">اتصال پایدار، با مدیریت هوشمند</string>
+    <string name="foundation_status">زیرساخت اولیه برنامه آماده است. سرویس‌های VPN از طریق ماژول‌های مستقل اضافه خواهند شد.</string>
+</resources>

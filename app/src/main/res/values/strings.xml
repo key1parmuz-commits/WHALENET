@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WHALE NET</string>
+    <string name="tagline">Stable connectivity, intelligently managed.</string>
+    <string name="foundation_status">Project foundation is ready. VPN providers will be added through modular integrations.</string>
+</resources>
