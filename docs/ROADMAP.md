@@ -18,19 +18,20 @@
 - [x] Runtime provider registration and removal
 - [x] Connection lifecycle state machine
 - [x] Initial unit tests for registry, ranking, and lifecycle
-- [ ] Validated import schema for a selected provider format
+- [x] Initial WireGuard configuration parser validation
 - [ ] Encrypted local storage for credentials
 - [x] Android VPN service platform registration
-- [ ] Activity consent flow wired to connection screen
-- [ ] Background execution and observable connection state wired to coordinator
+- [x] Activity VPN-consent flow
+- [x] Background connect/disconnect calls and backend-confirmed UI state
+- [ ] Full connection coordinator integration, recovery, and lifecycle tests
 
 ## Stage 3 — Provider integrations
 - [x] Add official WireGuard tunnel library dependency
 - [x] Add initial WireGuard provider adapter using official GoBackend
 - [x] Register WireGuard adapter in the runtime provider catalog
-- [ ] Wire adapter into app UI and consent result handling
-- [ ] Add safe profile import via Android document picker
-- [ ] Add encrypted configuration storage
+- [x] Wire adapter into app UI and consent result handling
+- [x] Add user-driven configuration import via Android document picker
+- [ ] Encrypted persistent configuration storage
 - [ ] Verify tunnel establishment and disconnect on a test device
 - [ ] Add next provider adapter after WireGuard verification
 

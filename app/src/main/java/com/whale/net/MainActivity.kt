@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -146,7 +147,7 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
 
     val wireGuard = remember(context) {
         runCatching {
-            ProviderCatalog.create(context).find(WireGuardProviderAdapter.PROVIDER_ID) as? WireGuardProviderAdapter
+            ProviderCatalog.get(context).find(WireGuardProviderAdapter.PROVIDER_ID) as? WireGuardProviderAdapter
         }.getOrNull()
     }
 
@@ -211,6 +212,11 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                 busy = false
             }
         }
+    }
+
+    LaunchedEffect(wireGuard) {
+        val adapter = wireGuard ?: return@LaunchedEffect
+        connected = runCatching { withContext(Dispatchers.IO) { adapter.isConnected() } }.getOrDefault(false)
     }
 
     val selectedProfile = profiles.firstOrNull { it.id == selectedProfileId }
