@@ -199,6 +199,8 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
     val coordinator = remember { ConnectionCoordinator() }
     var connectionState by remember { mutableStateOf(ConnectionState.DISCONNECTED) }
     val connected = connectionState == ConnectionState.CONNECTED
+    val transitionInProgress = connectionState == ConnectionState.PREPARING ||
+        connectionState == ConnectionState.CONNECTING || connectionState == ConnectionState.DISCONNECTING
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -337,7 +339,7 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
         TopAppBar(
             title = { Text(stringResource(R.string.app_name)) },
             actions = {
-                TextButton(enabled = !connected && !busy, onClick = { languageMenu = true }) {
+                TextButton(enabled = !connected && !busy && !transitionInProgress, onClick = { languageMenu = true }) {
                     Text(stringResource(R.string.language))
                 }
                 DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
@@ -376,7 +378,7 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                         )
                         if (hasConfiguration) Text(stringResource(R.string.config_loaded), style = MaterialTheme.typography.bodySmall)
                         Button(
-                            enabled = !busy && (connected || hasConfiguration),
+                            enabled = !busy && !transitionInProgress && (connected || hasConfiguration),
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 if (connected) {
@@ -420,7 +422,7 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                             }))
                         }
                         OutlinedButton(
-                            enabled = !busy && !connected,
+                            enabled = !busy && !connected && !transitionInProgress,
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { documentLauncher.launch(arrayOf("text/plain", "application/octet-stream", "*/*")) }
                         ) { Text(stringResource(R.string.import_wireguard_config)) }
@@ -448,7 +450,7 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.profiles), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.weight(1f))
-                    OutlinedButton(enabled = !busy && !connected, onClick = { showAddDialog = true }) {
+                    OutlinedButton(enabled = !busy && !connected && !transitionInProgress, onClick = { showAddDialog = true }) {
                         Text(stringResource(R.string.add_profile))
                     }
                 }
@@ -459,7 +461,7 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
             items(profiles, key = { it.id }) { profile ->
                 Card(
                     onClick = {
-                        if (!connected && !busy) {
+                        if (!connected && !busy && !transitionInProgress) {
                             selectedProfileId = profile.id
                             AppPreferences.saveSelectedProfile(context, profile.id)
                             message = null
@@ -479,7 +481,7 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                             )
                         }
                         TextButton(
-                            enabled = !connected && !busy,
+                            enabled = !connected && !busy && !transitionInProgress,
                             onClick = {
                                 releaseReadPermission(context, profile.configUri)
                                 val next = profiles.filterNot { it.id == profile.id }
