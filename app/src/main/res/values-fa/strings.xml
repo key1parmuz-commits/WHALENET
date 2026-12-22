@@ -5,6 +5,9 @@
     <string name="connection_status">وضعیت اتصال</string>
     <string name="not_connected">متصل نیست</string>
     <string name="connected">متصل است</string>
+    <string name="connecting">در حال اتصال…</string>
+    <string name="disconnecting">در حال قطع اتصال…</string>
+    <string name="connection_error">خطا در اتصال</string>
     <string name="wireguard_engine_ready">ماژول اتصال WireGuard</string>
     <string name="connect">اتصال</string>
     <string name="disconnect">قطع اتصال</string>

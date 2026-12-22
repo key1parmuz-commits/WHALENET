@@ -5,6 +5,9 @@
     <string name="connection_status">دۆخی پەیوەندی</string>
     <string name="not_connected">پەیوەست نەبووە</string>
     <string name="connected">پەیوەستە</string>
+    <string name="connecting">لە پەیوەستبووندایە…</string>
+    <string name="disconnecting">لە بڕینی پەیوەندیدایە…</string>
+    <string name="connection_error">هەڵە لە پەیوەندیدا</string>
     <string name="wireguard_engine_ready">مۆدیولی پەیوەندی WireGuard</string>
     <string name="connect">پەیوەستبوون</string>
     <string name="disconnect">بڕینی پەیوەندی</string>

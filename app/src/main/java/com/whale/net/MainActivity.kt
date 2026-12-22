@@ -48,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.whale.net.core.model.ConnectionCoordinator
+import com.whale.net.core.model.ConnectionState
 import com.whale.net.platform.ProviderCatalog
 import com.whale.net.platform.wireguard.WireGuardProviderAdapter
 import kotlinx.coroutines.Dispatchers
@@ -194,7 +196,9 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
     }
     var showAddDialog by remember { mutableStateOf(false) }
     var languageMenu by remember { mutableStateOf(false) }
-    var connected by remember { mutableStateOf(false) }
+    val coordinator = remember { ConnectionCoordinator() }
+    var connectionState by remember { mutableStateOf(ConnectionState.DISCONNECTED) }
+    val connected = connectionState == ConnectionState.CONNECTED
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -221,6 +225,10 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
         } else if (adapter == null) {
             message = context.getString(R.string.engine_unavailable)
         } else if (!busy) {
+            if (coordinator.state == ConnectionState.PREPARING) {
+                coordinator.beginConnecting()
+                connectionState = coordinator.state
+            }
             busy = true
             message = null
             scope.launch {
@@ -232,10 +240,12 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                     }
                 }
                 result.onSuccess { isUp ->
-                    connected = isUp
+                    if (isUp) coordinator.markConnected() else coordinator.markError()
+                    connectionState = coordinator.state
                     message = context.getString(if (isUp) R.string.connection_established else R.string.connection_failed)
                 }.onFailure {
-                    connected = false
+                    coordinator.markError()
+                    connectionState = coordinator.state
                     message = context.getString(R.string.connection_failed)
                 }
                 busy = false
@@ -247,7 +257,11 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) connectAfterConsent()
-        else message = context.getString(R.string.vpn_permission_denied)
+        else {
+            coordinator.markError()
+            connectionState = coordinator.state
+            message = context.getString(R.string.vpn_permission_denied)
+        }
     }
 
     val documentLauncher = rememberLauncherForActivityResult(
@@ -293,7 +307,28 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
     LaunchedEffect(wireGuard) {
         val adapter = wireGuard ?: return@LaunchedEffect
         while (true) {
-            connected = runCatching { withContext(Dispatchers.IO) { adapter.isConnected() } }.getOrDefault(false)
+            val backendIsUp = runCatching {
+                withContext(Dispatchers.IO) { adapter.isConnected() }
+            }.getOrDefault(false)
+            if (backendIsUp && coordinator.state != ConnectionState.CONNECTED) {
+                when (coordinator.state) {
+                    ConnectionState.DISCONNECTED, ConnectionState.ERROR -> {
+                        coordinator.beginPreparation()
+                        coordinator.beginConnecting()
+                        coordinator.markConnected()
+                    }
+                    ConnectionState.PREPARING -> {
+                        coordinator.beginConnecting()
+                        coordinator.markConnected()
+                    }
+                    ConnectionState.CONNECTING -> coordinator.markConnected()
+                    else -> Unit
+                }
+            } else if (!backendIsUp && coordinator.state == ConnectionState.CONNECTED) {
+                coordinator.beginDisconnect()
+                coordinator.markDisconnected()
+            }
+            connectionState = coordinator.state
             delay(1800)
         }
     }
@@ -326,7 +361,13 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(stringResource(R.string.connection_status), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            stringResource(if (connected) R.string.connected else R.string.not_connected),
+                            stringResource(when (connectionState) {
+                                ConnectionState.CONNECTED -> R.string.connected
+                                ConnectionState.PREPARING, ConnectionState.CONNECTING, ConnectionState.RECONNECTING -> R.string.connecting
+                                ConnectionState.DISCONNECTING -> R.string.disconnecting
+                                ConnectionState.ERROR -> R.string.connection_error
+                                else -> R.string.not_connected
+                            }),
                             style = MaterialTheme.typography.headlineSmall
                         )
                         Text(
@@ -343,6 +384,8 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                                     if (adapter == null) {
                                         message = context.getString(R.string.engine_unavailable)
                                     } else {
+                                        if (coordinator.state == ConnectionState.CONNECTED) coordinator.beginDisconnect()
+                                        connectionState = coordinator.state
                                         busy = true
                                         message = null
                                         scope.launch {
@@ -350,9 +393,12 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                                                 withContext(Dispatchers.IO) { adapter.disconnect() }
                                             }
                                             result.onSuccess { isDown ->
-                                                connected = !isDown
+                                                if (isDown) coordinator.markDisconnected() else coordinator.markError()
+                                                connectionState = coordinator.state
                                                 message = context.getString(if (isDown) R.string.disconnected else R.string.connection_failed)
                                             }.onFailure {
+                                                coordinator.markError()
+                                                connectionState = coordinator.state
                                                 message = context.getString(R.string.connection_failed)
                                             }
                                             busy = false
@@ -360,6 +406,8 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                                     }
                                 } else {
                                     val consentIntent = VpnService.prepare(context)
+                                    coordinator.beginPreparation()
+                                    connectionState = coordinator.state
                                     if (consentIntent == null) connectAfterConsent()
                                     else vpnConsentLauncher.launch(consentIntent)
                                 }

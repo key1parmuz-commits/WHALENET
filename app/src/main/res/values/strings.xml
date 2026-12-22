@@ -5,6 +5,9 @@
     <string name="connection_status">Connection status</string>
     <string name="not_connected">Not connected</string>
     <string name="connected">Connected</string>
+    <string name="connecting">Connecting…</string>
+    <string name="disconnecting">Disconnecting…</string>
+    <string name="connection_error">Connection error</string>
     <string name="wireguard_engine_ready">WireGuard connection module</string>
     <string name="connect">Connect</string>
     <string name="disconnect">Disconnect</string>
