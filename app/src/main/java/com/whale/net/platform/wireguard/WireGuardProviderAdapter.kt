@@ -12,10 +12,8 @@ import java.io.BufferedReader
 import java.io.StringReader
 
 /**
- * First concrete provider adapter for WHALE NET.
- *
- * The Activity must request Android VPN consent before connect(). Blocking backend calls
- * must run off the main thread. Configurations remain in memory and must never be logged.
+ * First concrete provider adapter using the official WireGuard Android tunnel backend.
+ * Configuration text is accepted only in memory and must never be logged or persisted.
  */
 class WireGuardProviderAdapter(context: Context) : VpnProvider {
     override val id: String = PROVIDER_ID
@@ -24,17 +22,16 @@ class WireGuardProviderAdapter(context: Context) : VpnProvider {
 
     private val appContext = context.applicationContext
     private val backend = GoBackend(appContext)
-    private val tunnel = NamedTunnel(TUNNEL_NAME)
+    private val tunnel = NamedTunnel()
 
     override fun canHandle(profile: ConnectionProfile): Boolean = profile.providerId == PROVIDER_ID
 
-    /** Parse once during import to reject invalid files before enabling Connect. */
     fun validateConfiguration(configurationText: String) {
         require(configurationText.isNotBlank()) { "Configuration is empty" }
         Config.parse(BufferedReader(StringReader(configurationText)))
     }
 
-    /** Returns true only when the official backend reports the tunnel UP. */
+    /** Returns true only after the backend reports the tunnel UP. */
     @Throws(Exception::class)
     fun connect(configurationText: String): Boolean {
         validateConfiguration(configurationText)
@@ -46,7 +43,7 @@ class WireGuardProviderAdapter(context: Context) : VpnProvider {
         return resultingState == Tunnel.State.UP && backend.getState(tunnel) == Tunnel.State.UP
     }
 
-    /** Stops the active tunnel through the official backend and verifies DOWN. */
+    /** Returns true only after the backend reports the tunnel DOWN. */
     @Throws(Exception::class)
     fun disconnect(): Boolean {
         backend.setState(tunnel, Tunnel.State.DOWN, null)
@@ -57,13 +54,12 @@ class WireGuardProviderAdapter(context: Context) : VpnProvider {
 
     private class NamedTunnel : Tunnel {
         override fun getName(): String = TUNNEL_NAME
-        override fun onStateChange(newState: Tunnel.State) {
-            // UI state is updated only after getState() confirms the backend result.
-        }
+        override fun onStateChange(newState: Tunnel.State) = Unit
     }
 
     companion object {
-        const val PROVIDER_ID = "wireguard"
+        const val PROVIDER_ID = PROVIDER_ID_VALUE
         private const val TUNNEL_NAME = "whalenet"
+        private const val PROVIDER_ID_VALUE = "wireguard"
     }
 }

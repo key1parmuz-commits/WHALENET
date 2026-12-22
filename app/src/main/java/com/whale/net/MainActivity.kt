@@ -2,10 +2,13 @@ package com.whale.net
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
-import android.net.VpnService
+import android.database.Cursor
 import android.net.Uri
+import android.net.VpnService
 import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.whale.net.platform.ProviderCatalog
 import com.whale.net.platform.wireguard.WireGuardProviderAdapter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -56,12 +60,21 @@ import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.UUID
 
-data class LocalProfile(val id: String, val name: String, val provider: String)
+private const val PROVIDER_ID = "wireguard"
+private const val MAX_CONFIG_BYTES = 1024 * 1024
+
+private data class LocalProfile(
+    val id: String,
+    val name: String,
+    val providerId: String,
+    val configUri: String?
+)
 
 private object AppPreferences {
     private const val FILE = "whale_net_preferences"
     private const val LANGUAGE = "language"
     private const val PROFILES = "profiles"
+    private const val SELECTED_PROFILE = "selected_profile"
 
     fun language(context: Context): String =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(LANGUAGE, "en") ?: "en"
@@ -70,13 +83,25 @@ private object AppPreferences {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(LANGUAGE, language).apply()
     }
 
+    fun selectedProfile(context: Context): String? =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(SELECTED_PROFILE, null)
+
+    fun saveSelectedProfile(context: Context, id: String?) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(SELECTED_PROFILE, id).apply()
+    }
+
     fun profiles(context: Context): List<LocalProfile> {
         val raw = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(PROFILES, "[]") ?: "[]"
         return runCatching {
             val array = JSONArray(raw)
             (0 until array.length()).mapNotNull { index ->
                 val item = array.optJSONObject(index) ?: return@mapNotNull null
-                LocalProfile(item.optString("id"), item.optString("name"), item.optString("provider"))
+                LocalProfile(
+                    id = item.optString("id"),
+                    name = item.optString("name"),
+                    providerId = item.optString("providerId", PROVIDER_ID),
+                    configUri = item.optString("configUri").takeIf { it.isNotBlank() && it != "null" }
+                )
             }
         }.getOrDefault(emptyList())
     }
@@ -84,7 +109,13 @@ private object AppPreferences {
     fun saveProfiles(context: Context, profiles: List<LocalProfile>) {
         val array = JSONArray()
         profiles.forEach { profile ->
-            array.put(JSONObject().put("id", profile.id).put("name", profile.name).put("provider", profile.provider))
+            array.put(
+                JSONObject()
+                    .put("id", profile.id)
+                    .put("name", profile.name)
+                    .put("providerId", profile.providerId)
+                    .put("configUri", profile.configUri ?: JSONObject.NULL)
+            )
         }
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(PROFILES, array.toString()).apply()
     }
@@ -99,10 +130,9 @@ private fun localizedContext(base: Context): Context {
     return base.createConfigurationContext(config)
 }
 
-/** Reads a user-selected document with a strict size limit. The bytes are never persisted. */
 private fun readConfiguration(context: Context, uri: Uri): String {
     val output = ByteArrayOutputStream()
-    val input = requireNotNull(context.contentResolver.openInputStream(uri)) { "Unable to open selected document" }
+    val input = requireNotNull(context.contentResolver.openInputStream(uri))
     input.use { stream ->
         val buffer = ByteArray(8192)
         var total = 0
@@ -110,14 +140,37 @@ private fun readConfiguration(context: Context, uri: Uri): String {
             val count = stream.read(buffer)
             if (count < 0) break
             total += count
-            require(total <= MAX_CONFIG_BYTES) { "Configuration file is too large" }
+            require(total <= MAX_CONFIG_BYTES) { "Configuration file exceeds the allowed size" }
             output.write(buffer, 0, count)
         }
     }
     return output.toByteArray().toString(Charsets.UTF_8)
 }
 
-private const val MAX_CONFIG_BYTES = 1024 * 1024
+private fun documentName(context: Context, uri: Uri): String {
+    var name: String? = null
+    var cursor: Cursor? = null
+    try {
+        cursor = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        if (cursor?.moveToFirst() == true) {
+            val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (index >= 0) name = cursor.getString(index)
+        }
+    } finally {
+        cursor?.close()
+    }
+    return name?.substringBeforeLast('.', name)?.takeIf { it.isNotBlank() } ?: "WireGuard profile"
+}
+
+private fun releaseReadPermission(context: Context, uriText: String?) {
+    if (uriText.isNullOrBlank()) return
+    runCatching {
+        context.contentResolver.releasePersistableUriPermission(
+            Uri.parse(uriText),
+            Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -136,11 +189,11 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var profiles by remember { mutableStateOf(AppPreferences.profiles(context)) }
+    var selectedProfileId by remember {
+        mutableStateOf(AppPreferences.selectedProfile(context) ?: profiles.firstOrNull()?.id)
+    }
     var showAddDialog by remember { mutableStateOf(false) }
     var languageMenu by remember { mutableStateOf(false) }
-    var selectedProfileId by remember { mutableStateOf<String?>(profiles.firstOrNull()?.id) }
-    var configText by remember { mutableStateOf<String?>(null) }
-    var configLoaded by remember { mutableStateOf(false) }
     var connected by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -150,23 +203,38 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
             ProviderCatalog.get(context).find(WireGuardProviderAdapter.PROVIDER_ID) as? WireGuardProviderAdapter
         }.getOrNull()
     }
+    val selectedProfile = profiles.firstOrNull { it.id == selectedProfileId }
+    val hasConfiguration = selectedProfile?.providerId == PROVIDER_ID && selectedProfile.configUri != null
+
+    fun updateProfiles(next: List<LocalProfile>, selectedId: String?) {
+        profiles = next
+        selectedProfileId = selectedId
+        AppPreferences.saveProfiles(context, next)
+        AppPreferences.saveSelectedProfile(context, selectedId)
+    }
 
     val connectAfterConsent: () -> Unit = {
-        val selectedConfig = configText
-        if (selectedConfig.isNullOrBlank()) {
+        val uriText = selectedProfile?.configUri
+        val adapter = wireGuard
+        if (uriText.isNullOrBlank()) {
             message = context.getString(R.string.import_config_first)
-        } else if (wireGuard == null) {
+        } else if (adapter == null) {
             message = context.getString(R.string.engine_unavailable)
         } else if (!busy) {
             busy = true
             message = null
             scope.launch {
-                val result = runCatching { withContext(Dispatchers.IO) { wireGuard.connect(selectedConfig) } }
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val config = readConfiguration(context, Uri.parse(uriText))
+                        adapter.validateConfiguration(config)
+                        adapter.connect(config)
+                    }
+                }
                 result.onSuccess { isUp ->
                     connected = isUp
                     message = context.getString(if (isUp) R.string.connection_established else R.string.connection_failed)
                 }.onFailure {
-                    // Do not surface exception text: parser/backend messages may contain configuration details.
                     connected = false
                     message = context.getString(R.string.connection_failed)
                 }
@@ -178,11 +246,8 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
     val vpnConsentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            connectAfterConsent()
-        } else {
-            message = context.getString(R.string.vpn_permission_denied)
-        }
+        if (result.resultCode == Activity.RESULT_OK) connectAfterConsent()
+        else message = context.getString(R.string.vpn_permission_denied)
     }
 
     val documentLauncher = rememberLauncherForActivityResult(
@@ -194,19 +259,30 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
             scope.launch {
                 val result = runCatching {
                     withContext(Dispatchers.IO) {
-                        val text = readConfiguration(context, uri)
-                        requireNotNull(wireGuard) { "WireGuard engine unavailable" }.validateConfiguration(text)
-                        text
+                        context.contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                        val config = readConfiguration(context, uri)
+                        requireNotNull(wireGuard).validateConfiguration(config)
+                        documentName(context, uri)
                     }
                 }
-                result.onSuccess { text ->
-                    configText = text
-                    configLoaded = true
-                    connected = false
+                result.onSuccess { name ->
+                    val oldProfile = profiles.firstOrNull { it.id == selectedProfileId && it.providerId == PROVIDER_ID }
+                    val oldUri = oldProfile?.configUri
+                    val next = if (oldProfile != null) {
+                        profiles.map { if (it.id == oldProfile.id) it.copy(configUri = uri.toString()) else it }
+                    } else {
+                        val created = LocalProfile(UUID.randomUUID().toString(), name, PROVIDER_ID, uri.toString())
+                        profiles + created
+                    }
+                    val newSelectedId = oldProfile?.id ?: next.last().id
+                    updateProfiles(next, newSelectedId)
+                    if (oldUri != uri.toString()) releaseReadPermission(context, oldUri)
                     message = context.getString(R.string.config_loaded)
                 }.onFailure {
-                    configText = null
-                    configLoaded = false
+                    releaseReadPermission(context, uri.toString())
                     message = context.getString(R.string.invalid_config)
                 }
                 busy = false
@@ -216,19 +292,19 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
 
     LaunchedEffect(wireGuard) {
         val adapter = wireGuard ?: return@LaunchedEffect
-        connected = runCatching { withContext(Dispatchers.IO) { adapter.isConnected() } }.getOrDefault(false)
+        while (true) {
+            connected = runCatching { withContext(Dispatchers.IO) { adapter.isConnected() } }.getOrDefault(false)
+            delay(1800)
+        }
     }
-
-    val selectedProfile = profiles.firstOrNull { it.id == selectedProfileId }
 
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(stringResource(R.string.app_name)) },
             actions = {
-                TextButton(
-                    enabled = !connected && !busy,
-                    onClick = { languageMenu = true }
-                ) { Text(stringResource(R.string.language)) }
+                TextButton(enabled = !connected && !busy, onClick = { languageMenu = true }) {
+                    Text(stringResource(R.string.language))
+                }
                 DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
                     listOf("en" to "English", "fa" to "فارسی", "ckb" to "کوردی سۆرانی").forEach { (code, label) ->
                         DropdownMenuItem(text = { Text(label) }, onClick = {
@@ -253,10 +329,13 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                             stringResource(if (connected) R.string.connected else R.string.not_connected),
                             style = MaterialTheme.typography.headlineSmall
                         )
-                        Text(stringResource(R.string.wireguard_engine_ready), style = MaterialTheme.typography.bodyMedium)
-                        if (configLoaded) Text(stringResource(R.string.config_loaded), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            selectedProfile?.name ?: stringResource(R.string.no_profile_selected),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (hasConfiguration) Text(stringResource(R.string.config_loaded), style = MaterialTheme.typography.bodySmall)
                         Button(
-                            enabled = !busy && (connected || configText != null),
+                            enabled = !busy && (connected || hasConfiguration),
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 if (connected) {
@@ -267,7 +346,9 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                                         busy = true
                                         message = null
                                         scope.launch {
-                                            val result = runCatching { withContext(Dispatchers.IO) { adapter.disconnect() } }
+                                            val result = runCatching {
+                                                withContext(Dispatchers.IO) { adapter.disconnect() }
+                                            }
                                             result.onSuccess { isDown ->
                                                 connected = !isDown
                                                 message = context.getString(if (isDown) R.string.disconnected else R.string.connection_failed)
@@ -284,28 +365,30 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                                 }
                             }
                         ) {
-                            Text(
-                                stringResource(
-                                    when {
-                                        busy -> R.string.please_wait
-                                        connected -> R.string.disconnect
-                                        else -> R.string.connect
-                                    }
-                                )
-                            )
+                            Text(stringResource(when {
+                                busy -> R.string.please_wait
+                                connected -> R.string.disconnect
+                                else -> R.string.connect
+                            }))
                         }
                         OutlinedButton(
                             enabled = !busy && !connected,
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { documentLauncher.launch(arrayOf("text/plain", "application/octet-stream", "*/*")) }
                         ) { Text(stringResource(R.string.import_wireguard_config)) }
-                        if (configLoaded && !connected) {
+                        if (hasConfiguration && !connected) {
                             TextButton(
                                 enabled = !busy,
                                 onClick = {
-                                    configText = null
-                                    configLoaded = false
-                                    message = context.getString(R.string.config_cleared)
+                                    val current = selectedProfile
+                                    if (current != null) {
+                                        releaseReadPermission(context, current.configUri)
+                                        updateProfiles(
+                                            profiles.map { if (it.id == current.id) it.copy(configUri = null) else it },
+                                            current.id
+                                        )
+                                        message = context.getString(R.string.config_cleared)
+                                    }
                                 }
                             ) { Text(stringResource(R.string.clear_config)) }
                         }
@@ -317,7 +400,9 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.profiles), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.weight(1f))
-                    OutlinedButton(onClick = { showAddDialog = true }) { Text(stringResource(R.string.add_profile)) }
+                    OutlinedButton(enabled = !busy && !connected, onClick = { showAddDialog = true }) {
+                        Text(stringResource(R.string.add_profile))
+                    }
                 }
             }
             if (profiles.isEmpty()) {
@@ -325,7 +410,13 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
             }
             items(profiles, key = { it.id }) { profile ->
                 Card(
-                    onClick = { selectedProfileId = profile.id },
+                    onClick = {
+                        if (!connected && !busy) {
+                            selectedProfileId = profile.id
+                            AppPreferences.saveSelectedProfile(context, profile.id)
+                            message = null
+                        }
+                    },
                     colors = CardDefaults.cardColors(
                         containerColor = if (selectedProfileId == profile.id) MaterialTheme.colorScheme.secondaryContainer
                         else MaterialTheme.colorScheme.surface
@@ -334,13 +425,20 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(profile.name, style = MaterialTheme.typography.titleMedium)
-                            Text(profile.provider, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                stringResource(if (profile.configUri == null) R.string.profile_needs_config else R.string.profile_ready),
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
-                        TextButton(onClick = {
-                            profiles = profiles.filterNot { it.id == profile.id }
-                            AppPreferences.saveProfiles(context, profiles)
-                            if (selectedProfileId == profile.id) selectedProfileId = profiles.firstOrNull()?.id
-                        }) { Text(stringResource(R.string.delete)) }
+                        TextButton(
+                            enabled = !connected && !busy,
+                            onClick = {
+                                releaseReadPermission(context, profile.configUri)
+                                val next = profiles.filterNot { it.id == profile.id }
+                                val nextSelected = if (selectedProfileId == profile.id) next.firstOrNull()?.id else selectedProfileId
+                                updateProfiles(next, nextSelected)
+                            }
+                        ) { Text(stringResource(R.string.delete)) }
                     }
                 }
             }
@@ -356,22 +454,25 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
 
     if (showAddDialog) {
         var name by remember { mutableStateOf("") }
-        var provider by remember { mutableStateOf("WireGuard") }
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
             title = { Text(stringResource(R.string.add_profile)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.profile_name)) }, singleLine = true)
-                    OutlinedTextField(value = provider, onValueChange = { provider = it }, label = { Text(stringResource(R.string.provider_label)) }, singleLine = true)
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(stringResource(R.string.profile_name)) },
+                        singleLine = true
+                    )
+                    Text(stringResource(R.string.wireguard_engine_ready), style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = {
-                TextButton(enabled = name.isNotBlank() && provider.isNotBlank(), onClick = {
-                    val profile = LocalProfile(UUID.randomUUID().toString(), name.trim(), provider.trim())
-                    profiles = profiles + profile
-                    AppPreferences.saveProfiles(context, profiles)
-                    selectedProfileId = profile.id
+                TextButton(enabled = name.isNotBlank(), onClick = {
+                    val profile = LocalProfile(UUID.randomUUID().toString(), name.trim(), PROVIDER_ID, null)
+                    val next = profiles + profile
+                    updateProfiles(next, profile.id)
                     showAddDialog = false
                 }) { Text(stringResource(R.string.save)) }
             },
