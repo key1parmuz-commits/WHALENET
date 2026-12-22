@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">WHALE NET</string>
-    <string name="tagline">اتصال پایدار، با مدیریت هوشمند</string>
-    <string name="foundation_status">زیرساخت اولیه برنامه آماده است. سرویس‌های VPN از طریق ماژول‌های مستقل اضافه خواهند شد.</string>
+<string name="app_name">WHALE NET</string><string name="language">زبان</string><string name="connection_status">وضعیت اتصال</string><string name="not_connected">متصل نیست</string><string name="engine_pending">موتور VPN هنوز نصب نشده است. تا زمان افزودن و آزمایش ماژول اتصال، اتصال غیرفعال است.</string><string name="connect_unavailable">اتصال هنوز آماده نیست</string><string name="profiles">پروفایل‌های اتصال</string><string name="add_profile">افزودن پروفایل</string><string name="no_profiles">هنوز پروفایلی وجود ندارد. برای مرتب‌سازی گزینه‌های اتصال، یک پروفایل اضافه کنید.</string><string name="delete">حذف</string><string name="profile_name">نام پروفایل</string><string name="provider_label">نام سرویس‌دهنده یا پروتکل</string><string name="save">ذخیره</string><string name="cancel">لغو</string><string name="privacy_note">نام پروفایل‌ها فقط روی این دستگاه ذخیره می‌شود. این نسخه اولیه هیچ رمز، کلید یا اطلاعات محرمانه پیکربندی را ذخیره نمی‌کند.</string>
 </resources>

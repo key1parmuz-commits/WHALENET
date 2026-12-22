@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">WHALE NET</string>
-    <string name="tagline">Stable connectivity, intelligently managed.</string>
-    <string name="foundation_status">Project foundation is ready. VPN providers will be added through modular integrations.</string>
+<string name="app_name">WHALE NET</string><string name="language">Language</string><string name="connection_status">Connection status</string><string name="not_connected">Not connected</string><string name="engine_pending">The VPN engine is not installed yet. Connection is disabled until a provider adapter is integrated and tested.</string><string name="connect_unavailable">Connection unavailable</string><string name="profiles">Connection profiles</string><string name="add_profile">Add profile</string><string name="no_profiles">No profiles yet. Add a profile name to organize your connection options.</string><string name="delete">Delete</string><string name="profile_name">Profile name</string><string name="provider_label">Provider / protocol label</string><string name="save">Save</string><string name="cancel">Cancel</string><string name="privacy_note">Profile labels are stored locally on this device. No passwords, keys, or configuration secrets are stored by this starter build.</string>
 </resources>
