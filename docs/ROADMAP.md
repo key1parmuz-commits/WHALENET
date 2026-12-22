@@ -20,14 +20,18 @@
 - [x] Initial unit tests for registry, ranking, and lifecycle
 - [ ] Validated import schema for a selected provider format
 - [ ] Encrypted local storage for credentials
-- [x] Android VpnService platform registration and fail-closed lifecycle scaffold
-- [ ] Activity consent flow wired to a real provider adapter
+- [x] Android VPN service platform registration
+- [ ] Activity consent flow wired to connection screen
+- [ ] Background execution and observable connection state wired to coordinator
 
 ## Stage 3 — Provider integrations
-- [ ] Select the first provider/protocol integration
-- [ ] Implement adapter against documented interfaces
-- [ ] Add profile import and validation tests
-- [ ] Verify tunnel establishment on a test device
+- [x] Add official WireGuard tunnel library dependency
+- [x] Add initial WireGuard provider adapter using official GoBackend
+- [ ] Wire adapter into app UI and consent result handling
+- [ ] Add safe profile import via Android document picker
+- [ ] Add encrypted configuration storage
+- [ ] Verify tunnel establishment and disconnect on a test device
+- [ ] Add next provider adapter after WireGuard verification
 
 ## Stage 4 — Network quality
 - [x] Initial stability-first ranking model

@@ -12,11 +12,18 @@ The app is provider-neutral. The user interface talks to connection orchestratio
 6. Secure storage — encrypted profile/credential storage; secrets must never enter source control or diagnostic logs.
 
 ## Android VPN boundary
-- `WhaleVpnService` is registered with Android's `BIND_VPN_SERVICE` permission.
-- The service is currently a fail-closed platform scaffold. It does not establish a TUN interface or claim a connection.
-- A future connection flow must call `VpnService.prepare(activity)` and wait for the user's system consent before starting a provider.
-- A provider adapter must validate its configuration, establish the tunnel, report actual lifecycle events, and close resources on disconnect or revocation.
-- Never mark the UI as connected unless tunnel establishment succeeded.
+- Android's system VPN consent is mandatory. The activity must call `VpnService.prepare(activity)`, launch the returned intent when non-null, and wait for `RESULT_OK`.
+- Never start a provider before explicit system consent.
+- Never mark the UI as connected unless the backend confirms the tunnel is UP.
+- Provider operations that establish or stop tunnels must run off the main/UI thread.
+- Revocation and disconnect must close the active tunnel and update the connection coordinator.
+
+## WireGuard integration
+- The first concrete provider adapter uses the official `com.wireguard.android:tunnel` library from Maven Central.
+- `WireGuardProviderAdapter` parses the supplied configuration in memory and delegates tunnel lifecycle to the official `GoBackend`.
+- The library's `GoBackend.VpnService` is registered in the merged Android manifest; the app's placeholder VPN service is not used by this backend.
+- Configuration strings contain private keys. Never log them, commit them, or store them as plaintext. Add encrypted storage before offering persistent profile import.
+- The adapter is a provider integration boundary, not a bundled VPN service. A valid configuration and a reachable, authorized WireGuard server are still required.
 
 ## Important boundaries
 - A provider adapter must declare its capabilities and supported profile formats.
