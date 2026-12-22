@@ -1,51 +1,42 @@
 # WHALE NET roadmap
 
-## Stage 0 — Repository foundation
-- [x] Private GitLab repository
-- [x] Android/Kotlin/Compose scaffold
-- [x] Provider-neutral architecture notes
-- [x] English, Persian, and Iranian Sorani resource files
+## Foundation
+- [x] Android/Kotlin/Compose project
+- [x] Provider-neutral core contracts and runtime registry
+- [x] English, Persian, Iranian Sorani localization
+- [x] Multiple local profile records
+- [x] Profile persistence and selection
 
-## Stage 1 — App foundation
-- [x] Android application shell
-- [x] In-app language selector
-- [x] Local profile-label management
-- [ ] Gradle wrapper and verified reproducible build
-- [ ] Device installation test
+## WireGuard MVP
+- [x] Official WireGuard tunnel dependency and backend adapter
+- [x] Android system VPN consent flow
+- [x] User-selected configuration document import
+- [x] Persistable document read permission (URI only; no raw private key storage)
+- [x] Configuration validation with bounded in-memory reads
+- [x] Background connect/disconnect
+- [x] Backend-confirmed connection status
+- [x] Provider-neutral lifecycle coordinator wired to the UI
+- [ ] Verified Gradle build and unit test run
+- [ ] Installation and connect/disconnect test on a physical Android device
 
-## Stage 2 — Connection core
-- [x] Provider-neutral profile and capability contracts
-- [x] Runtime provider registration and removal
-- [x] Connection lifecycle state machine
-- [x] Initial unit tests for registry, ranking, and lifecycle
-- [x] Initial WireGuard configuration parser validation
-- [ ] Encrypted local storage for credentials
-- [x] Android VPN service platform registration
-- [x] Activity VPN-consent flow
-- [x] Background connect/disconnect calls and backend-confirmed UI state
-- [ ] Full connection coordinator integration, recovery, and lifecycle tests
+## Security and reliability
+- [x] Keep private keys out of repository, logs, and preferences
+- [x] Release document permissions when a profile is deleted
+- [ ] Handle revoked document permissions and provider failures with a dedicated reselect prompt
+- [ ] Test VPN permission revocation and app process recreation
+- [ ] Dependency and manifest review
 
-## Stage 3 — Provider integrations
-- [x] Add official WireGuard tunnel library dependency
-- [x] Add initial WireGuard provider adapter using official GoBackend
-- [x] Register WireGuard adapter in the runtime provider catalog
-- [x] Wire adapter into app UI and consent result handling
-- [x] Add user-driven configuration import via Android document picker
-- [ ] Encrypted persistent configuration storage
-- [ ] Verify tunnel establishment and disconnect on a test device
-- [ ] Add next provider adapter after WireGuard verification
+## Additional providers and network intelligence
+- [ ] Implement another provider adapter after WireGuard verification
+- [ ] Real latency, jitter, packet loss, and throughput measurements
+- [ ] Health monitoring and safe provider failover
+- [ ] Multi-path only when a selected provider explicitly supports it
 
-## Stage 4 — Network quality
-- [x] Initial stability-first ranking model
-- [ ] Real latency, jitter, loss, and throughput measurements
-- [ ] Health monitoring and safe failover
-- [ ] Explore multi-path only when explicitly supported
+## Release
+- [ ] Successful reproducible debug build
+- [ ] Automated test suite passing
+- [ ] Physical-device verification
+- [ ] Accessibility and localization review
+- [ ] Signed release build and release notes
 
-## Stage 5 — Release readiness
-- [ ] Gradle wrapper and reproducible debug build
-- [ ] Security and dependency review
-- [ ] Device and Android-version testing
-- [ ] Localization and accessibility review
-- [ ] Signed release build
-
-> No protocol is advertised as supported until its adapter is implemented, reviewed, and verified on a device. Multi-path is capability-gated and is never assumed to work across all protocols.
+A provider is not advertised as supported until its adapter is implemented and tested. A source-only commit is not a release APK.

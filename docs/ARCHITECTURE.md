@@ -1,46 +1,47 @@
 # WHALE NET architecture
 
-## Goals
-The app is provider-neutral. The user interface talks to connection orchestration contracts and provider adapters, not to protocol implementation details. Providers are registered independently and declare their capabilities.
+## Product principles
+- Provider-neutral architecture; protocol logic stays inside adapters.
+- Stability is prioritized over raw throughput.
+- No provider capability is assumed unless its adapter explicitly declares it.
+- VPN consent and system lifecycle are controlled by Android.
+- Secrets are not committed, logged, or copied into ordinary preferences.
 
 ## Layers
-1. Android app/UI — language selection, connection screen, profile-label management, and user-driven configuration import.
-2. Core models — provider-neutral profiles, connection states, health metrics, and capability descriptions.
-3. Provider adapters — one adapter per supported protocol/provider family. Adapters are independently addable/removable.
-4. Connection coordinator — provider-independent lifecycle state machine. UI integration and retry/failover orchestration remain in progress.
-5. Network intelligence — evaluates latency, jitter, packet loss, and throughput. Stability is the primary ranking objective; speed is secondary.
-6. Secure storage — encrypted profile/credential storage is planned. Until then, imported secrets remain memory-only.
+1. Android UI: localized profile management, configuration document selection, consent, and connection status.
+2. Core model: provider contracts, capabilities, profiles, connection states, coordinator, and candidate ranking.
+3. Provider adapters: protocol-specific configuration parsing and tunnel lifecycle.
+4. Provider catalog: process-scoped registry of available adapters.
+5. Future network intelligence: measurements and failover only after reliable metrics and provider capability support exist.
 
-## Android VPN boundary
-- Android's system VPN consent is mandatory. The Activity calls `VpnService.prepare(activity)`, launches the returned intent when non-null, and waits for `RESULT_OK`.
-- Never start a provider before explicit system consent.
-- Never mark the UI as connected unless the backend confirms the tunnel is UP.
-- Provider operations that establish or stop tunnels run off the main/UI thread.
-- Revocation and disconnect must close the active tunnel and update observable app state.
+## WireGuard adapter
+- Uses the official com.wireguard.android:tunnel library and GoBackend.
+- A process-scoped adapter instance owns its GoBackend and stable tunnel object.
+- The Activity requests permission with VpnService.prepare(activity); the backend is invoked only after consent.
+- The library's nested GoBackend.VpnService is registered with the system VPN service action and BIND_VPN_SERVICE permission.
+- Connect and disconnect calls run on the IO dispatcher.
+- UI state is driven by the provider-neutral ConnectionCoordinator and checked against backend state.
+- Configuration is parsed in memory with a 1 MiB read cap.
 
-## WireGuard integration
-- The first concrete provider adapter uses the official `com.wireguard.android:tunnel` library from Maven Central.
-- `WireGuardProviderAdapter` validates and parses supplied configuration in memory and delegates tunnel lifecycle to the official `GoBackend`.
-- `ProviderCatalog` registers one process-wide adapter instance so its backend state survives Activity recreation.
-- The library's `GoBackend.VpnService` is registered in the merged Android manifest; the unused placeholder service is not registered.
-- The UI imports a user-selected document through Android's Storage Access Framework. Configuration text is bounded to 1 MiB and is not persisted.
-- The UI updates Connected only after the backend's `getState()` reports `UP`; disconnect is confirmed by `DOWN`.
-- A valid configuration and a reachable server the user is authorized to use are still required. The app does not provide VPN servers or credentials.
+## Profile document storage
+- The user explicitly selects a document through Android Storage Access Framework.
+- The app requests a persistable read grant and stores only profile metadata plus the document URI.
+- Raw configuration and private keys are never copied into SharedPreferences or logs.
+- The configuration is re-read and parsed when connecting. If document access is revoked or the file disappears, the user must select it again.
+- Deleting a profile releases its persisted document read grant.
 
-## Important boundaries
-- A provider adapter declares its capabilities and supported profile formats.
-- UI code must not contain protocol-specific parsing or tunnel logic.
-- The coordinator must not assume every provider supports parallel tunnels or multi-path operation.
-- Multi-path is capability-gated and must never be presented as available when the selected transport does not support it.
-- Imported files are untrusted input and require validation and bounded reads.
-- Credentials and private keys must never be committed or logged. Persistent configuration storage must use reviewed platform-backed encryption before it is introduced.
+## Android VPN lifecycle and safety
+- Only Android's system consent flow can authorize the app to create a VPN.
+- The UI must never claim Connected before the backend reports the tunnel UP.
+- Tunnel operations must not block the main thread.
+- Android may revoke VPN authorization at any time; the UI polls backend state to reflect changes.
+- The app should use configurations and endpoints the user is authorized to access.
 
-## Quality attributes
-- Stability before throughput.
-- Clear connection states and recoverable errors.
-- Minimal permissions and data collection.
-- Testable provider contracts and deterministic selection logic.
-- No success state is displayed before backend confirmation.
+## Capability boundaries
+- The registry can accept future providers without changing core UI contracts.
+- WireGuard is the only concrete provider currently implemented.
+- Multi-path and automatic failover are capability-gated; they are not currently implemented.
+- Real latency, jitter, packet loss, and throughput measurements remain future work.
 
-## Verification status
-The source integration has been committed, but Gradle compilation, automated Android tests, installation, and live tunnel operation have not yet been verified. Do not treat this branch as a release build.
+## Verification
+Source changes have been committed, but there is no verified build artifact yet. Gradle compilation, unit tests, Android installation, and live tunnel testing remain release gates.
