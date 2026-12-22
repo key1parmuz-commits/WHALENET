@@ -7,30 +7,35 @@
 - [x] English, Persian, and Iranian Sorani resource files
 
 ## Stage 1 — App foundation
-- [ ] Generate and commit Gradle wrapper
-- [ ] Build and install the empty Android app
-- [ ] Add in-app language selector and persist selection
-- [ ] Add navigation and profile list UI
+- [x] Android application shell
+- [x] In-app language selector
+- [x] Local profile-label management
+- [ ] Gradle wrapper and verified reproducible build
+- [ ] Device installation test
 
 ## Stage 2 — Connection core
-- [ ] Define validated provider-neutral profile schema
-- [ ] Implement encrypted local profile storage
-- [ ] Implement connection state machine and coordinator
-- [ ] Add Android VpnService consent and lifecycle handling
+- [x] Provider-neutral profile and capability contracts
+- [x] Provider registry
+- [x] Connection lifecycle state machine
+- [x] Initial unit tests for registry, ranking, and lifecycle
+- [ ] Validated import schema for a selected provider format
+- [ ] Encrypted local storage for credentials
+- [ ] Android VpnService consent and lifecycle implementation
 
 ## Stage 3 — Provider integrations
-- [ ] Select the first provider/protocol adapter based on available, lawful integration interfaces
-- [ ] Add import/validation tests for supported profile formats
-- [ ] Add adapter capability discovery so new integrations do not require UI rewrites
+- [ ] Choose first supported provider/protocol integration
+- [ ] Implement adapter against documented interfaces
+- [ ] Add profile import and validation tests
+- [ ] Verify tunnel establishment on a test device
 
 ## Stage 4 — Network quality
-- [ ] Measure latency, jitter, packet loss, and throughput with user consent
-- [ ] Rank candidates with stability as the first priority
-- [ ] Add health monitoring and safe automatic failover
-- [ ] Explore multi-path only for adapters and networks that explicitly support it
+- [x] Initial stability-first ranking model
+- [ ] Real latency, jitter, loss, and throughput measurements
+- [ ] Health monitoring and safe failover
+- [ ] Explore multi-path only when explicitly supported
 
 ## Stage 5 — Release readiness
-- [ ] Security review and dependency audit
-- [ ] Device testing across supported Android versions
-- [ ] Accessibility, localization, and offline/error-state review
-- [ ] Signed release build and installation testing
+- [ ] Security and dependency review
+- [ ] Device and Android-version testing
+- [ ] Localization and accessibility review
+- [ ] Signed release build
