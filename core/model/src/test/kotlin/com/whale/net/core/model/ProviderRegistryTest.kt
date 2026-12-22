@@ -3,6 +3,7 @@ package com.whale.net.core.model
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -30,6 +31,25 @@ class ProviderRegistryTest {
         val provider = FakeProvider("sample")
         val registry = ProviderRegistry(listOf(provider))
         assertEquals(provider, registry.compatibleWith(ConnectionProfile("1", "sample", "Test")))
+    }
+
+    @Test fun supportsRuntimeProviderRegistrationAndRemoval() {
+        val registry = ProviderRegistry(emptyList())
+        val provider = FakeProvider("future-provider")
+        assertTrue(registry.register(provider))
+        assertEquals(provider, registry.find("future-provider"))
+        assertFalse(registry.register(provider))
+        assertTrue(registry.unregister("future-provider"))
+        assertFalse(registry.unregister("future-provider"))
+        assertNull(registry.find("future-provider"))
+    }
+
+    @Test fun returnedProviderListIsSnapshot() {
+        val registry = ProviderRegistry(listOf(FakeProvider("first")))
+        val snapshot = registry.all()
+        registry.register(FakeProvider("second"))
+        assertEquals(listOf("first"), snapshot.map { it.id })
+        assertEquals(listOf("first", "second"), registry.all().map { it.id })
     }
 }
 

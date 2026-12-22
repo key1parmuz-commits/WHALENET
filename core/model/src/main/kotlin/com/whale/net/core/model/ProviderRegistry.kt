@@ -1,19 +1,39 @@
 package com.whale.net.core.model
 
-/** Registry keeps UI and orchestration independent from concrete provider implementations. */
+/**
+ * Runtime registry keeps orchestration independent from concrete provider implementations.
+ * Providers can be added or removed as integrations become available; IDs remain unique.
+ */
 class ProviderRegistry(providers: List<VpnProvider>) {
-    private val byId: Map<String, VpnProvider>
+    private val lock = Any()
+    private val byId = LinkedHashMap<String, VpnProvider>()
 
     init {
-        require(providers.all { it.id.isNotBlank() }) { "Provider IDs must not be blank" }
-        require(providers.map { it.id }.distinct().size == providers.size) { "Provider IDs must be unique" }
-        byId = providers.associateBy { it.id }
+        providers.forEach { provider ->
+            require(provider.id.isNotBlank()) { "Provider IDs must not be blank" }
+            require(byId.putIfAbsent(provider.id, provider) == null) { "Provider IDs must be unique" }
+        }
     }
 
-    fun all(): List<VpnProvider> = byId.values.toList()
-    fun find(id: String): VpnProvider? = byId[id]
+    /** Adds a provider. Returns false when its ID is already registered. */
+    fun register(provider: VpnProvider): Boolean {
+        require(provider.id.isNotBlank()) { "Provider IDs must not be blank" }
+        return synchronized(lock) {
+            if (byId.containsKey(provider.id)) false
+            else {
+                byId[provider.id] = provider
+                true
+            }
+        }
+    }
+
+    /** Removes a provider by stable ID. Existing profiles are not deleted. */
+    fun unregister(id: String): Boolean = synchronized(lock) { byId.remove(id) != null }
+
+    fun all(): List<VpnProvider> = synchronized(lock) { byId.values.toList() }
+    fun find(id: String): VpnProvider? = synchronized(lock) { byId[id] }
     fun compatibleWith(profile: ConnectionProfile): VpnProvider? =
-        byId[profile.providerId]?.takeIf { it.canHandle(profile) }
+        find(profile.providerId)?.takeIf { it.canHandle(profile) }
 }
 
 /** Stability-first comparator. Unknown measurements are never treated as perfect. */

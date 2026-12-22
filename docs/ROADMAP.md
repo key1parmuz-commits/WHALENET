@@ -15,7 +15,7 @@
 
 ## Stage 2 — Connection core
 - [x] Provider-neutral profile and capability contracts
-- [x] Provider registry
+- [x] Runtime provider registration and removal
 - [x] Connection lifecycle state machine
 - [x] Initial unit tests for registry, ranking, and lifecycle
 - [ ] Validated import schema for a selected provider format
@@ -24,7 +24,7 @@
 - [ ] Activity consent flow wired to a real provider adapter
 
 ## Stage 3 — Provider integrations
-- [ ] Choose first supported provider/protocol integration
+- [ ] Select the first provider/protocol integration
 - [ ] Implement adapter against documented interfaces
 - [ ] Add profile import and validation tests
 - [ ] Verify tunnel establishment on a test device
@@ -41,3 +41,5 @@
 - [ ] Device and Android-version testing
 - [ ] Localization and accessibility review
 - [ ] Signed release build
+
+> No protocol is advertised as supported until its adapter is implemented, reviewed, and verified on a device. Multi-path is capability-gated and is never assumed to work across all protocols.
