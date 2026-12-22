@@ -27,6 +27,7 @@
 ## Stage 3 — Provider integrations
 - [x] Add official WireGuard tunnel library dependency
 - [x] Add initial WireGuard provider adapter using official GoBackend
+- [x] Register WireGuard adapter in the runtime provider catalog
 - [ ] Wire adapter into app UI and consent result handling
 - [ ] Add safe profile import via Android document picker
 - [ ] Add encrypted configuration storage

@@ -20,10 +20,11 @@ The app is provider-neutral. The user interface talks to connection orchestratio
 
 ## WireGuard integration
 - The first concrete provider adapter uses the official `com.wireguard.android:tunnel` library from Maven Central.
-- `WireGuardProviderAdapter` parses the supplied configuration in memory and delegates tunnel lifecycle to the official `GoBackend`.
+- `WireGuardProviderAdapter` parses supplied configuration in memory and delegates tunnel lifecycle to the official `GoBackend`.
+- `ProviderCatalog` registers the WireGuard adapter in the runtime provider registry; additional adapters can be added independently.
 - The library's `GoBackend.VpnService` is registered in the merged Android manifest; the app's placeholder VPN service is not used by this backend.
 - Configuration strings contain private keys. Never log them, commit them, or store them as plaintext. Add encrypted storage before offering persistent profile import.
-- The adapter is a provider integration boundary, not a bundled VPN service. A valid configuration and a reachable, authorized WireGuard server are still required.
+- The adapter is an integration boundary, not a bundled VPN service. A valid configuration and a reachable, authorized WireGuard server are still required.
 
 ## Important boundaries
 - A provider adapter must declare its capabilities and supported profile formats.
