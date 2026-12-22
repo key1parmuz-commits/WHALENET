@@ -174,6 +174,12 @@ private fun releaseReadPermission(context: Context, uriText: String?) {
     }
 }
 
+private fun releasePermissionIfUnused(context: Context, uriText: String?, remaining: List<LocalProfile>) {
+    if (uriText != null && remaining.none { it.configUri == uriText }) {
+        releaseReadPermission(context, uriText)
+    }
+}
+
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(localizedContext(newBase))
@@ -223,8 +229,16 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
         val uriText = selectedProfile?.configUri
         val adapter = wireGuard
         if (uriText.isNullOrBlank()) {
+            if (coordinator.state == ConnectionState.PREPARING) {
+                coordinator.markError()
+                connectionState = coordinator.state
+            }
             message = context.getString(R.string.import_config_first)
         } else if (adapter == null) {
+            if (coordinator.state == ConnectionState.PREPARING) {
+                coordinator.markError()
+                connectionState = coordinator.state
+            }
             message = context.getString(R.string.engine_unavailable)
         } else if (!busy) {
             if (coordinator.state == ConnectionState.PREPARING) {
@@ -295,7 +309,7 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                     }
                     val newSelectedId = oldProfile?.id ?: next.last().id
                     updateProfiles(next, newSelectedId)
-                    if (oldUri != uri.toString()) releaseReadPermission(context, oldUri)
+                    if (oldUri != uri.toString()) releasePermissionIfUnused(context, oldUri, next)
                     message = context.getString(R.string.config_loaded)
                 }.onFailure {
                     releaseReadPermission(context, uri.toString())
@@ -432,11 +446,9 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                                 onClick = {
                                     val current = selectedProfile
                                     if (current != null) {
-                                        releaseReadPermission(context, current.configUri)
-                                        updateProfiles(
-                                            profiles.map { if (it.id == current.id) it.copy(configUri = null) else it },
-                                            current.id
-                                        )
+                                        val next = profiles.map { if (it.id == current.id) it.copy(configUri = null) else it }
+                                        updateProfiles(next, current.id)
+                                        releasePermissionIfUnused(context, current.configUri, next)
                                         message = context.getString(R.string.config_cleared)
                                     }
                                 }
@@ -483,10 +495,10 @@ private fun WhaleNetApp(onLanguageChanged: () -> Unit) {
                         TextButton(
                             enabled = !connected && !busy && !transitionInProgress,
                             onClick = {
-                                releaseReadPermission(context, profile.configUri)
                                 val next = profiles.filterNot { it.id == profile.id }
                                 val nextSelected = if (selectedProfileId == profile.id) next.firstOrNull()?.id else selectedProfileId
                                 updateProfiles(next, nextSelected)
+                                releasePermissionIfUnused(context, profile.configUri, next)
                             }
                         ) { Text(stringResource(R.string.delete)) }
                     }
