@@ -1,33 +1,47 @@
 # WHALE NET architecture
 
-## Goals
-The app is provider-neutral. The user interface talks to connection orchestration contracts, not directly to individual VPN implementations.
+## Product principles
+- Provider-neutral architecture; protocol logic stays inside adapters.
+- Stability is prioritized over raw throughput.
+- No provider capability is assumed unless its adapter explicitly declares it.
+- VPN consent and system lifecycle are controlled by Android.
+- Secrets are not committed, logged, or copied into ordinary preferences.
 
 ## Layers
-1. Android app/UI — onboarding, language selection, connection screen, profile management, diagnostics.
-2. Core models — provider-neutral profiles, connection states, health metrics, and capability descriptions.
-3. Provider adapters — one adapter per supported protocol/provider family. Adapters are independently addable/removable.
-4. Connection coordinator — owns lifecycle, user consent, state transitions, retries, and failover policy.
-5. Network intelligence — evaluates latency, jitter, packet loss, and throughput. Stability is the primary ranking objective; speed is secondary.
-6. Secure storage — encrypted profile/credential storage; secrets must never enter source control or diagnostic logs.
+1. Android UI: localized profile management, configuration document selection, consent, and connection status.
+2. Core model: provider contracts, capabilities, profiles, connection states, coordinator, and candidate ranking.
+3. Provider adapters: protocol-specific configuration parsing and tunnel lifecycle.
+4. Provider catalog: process-scoped registry of available adapters.
+5. Future network intelligence: measurements and failover only after reliable metrics and provider capability support exist.
 
-## Android VPN boundary
-- `WhaleVpnService` is registered with Android's `BIND_VPN_SERVICE` permission.
-- The service is currently a fail-closed platform scaffold. It does not establish a TUN interface or claim a connection.
-- A future connection flow must call `VpnService.prepare(activity)` and wait for the user's system consent before starting a provider.
-- A provider adapter must validate its configuration, establish the tunnel, report actual lifecycle events, and close resources on disconnect or revocation.
-- Never mark the UI as connected unless tunnel establishment succeeded.
+## WireGuard adapter
+- Uses the official com.wireguard.android:tunnel library and GoBackend.
+- A process-scoped adapter instance owns its GoBackend and stable tunnel object.
+- The Activity requests permission with VpnService.prepare(activity); the backend is invoked only after consent.
+- The library's nested GoBackend.VpnService is registered with the system VPN service action and BIND_VPN_SERVICE permission.
+- Connect and disconnect calls run on the IO dispatcher.
+- UI state is driven by the provider-neutral ConnectionCoordinator and checked against backend state.
+- Configuration is parsed in memory with a 1 MiB read cap.
 
-## Important boundaries
-- A provider adapter must declare its capabilities and supported profile formats.
-- UI code must not contain protocol-specific parsing or tunnel logic.
-- The coordinator must not assume every provider supports parallel tunnels or multi-path operation.
-- Multi-path is capability-gated and must never be presented as available when the selected transport does not support it.
-- Imported links/files are untrusted input and require validation.
-- Credentials and private keys require encrypted storage and must never be committed or logged.
+## Profile document storage
+- The user explicitly selects a document through Android Storage Access Framework.
+- The app requests a persistable read grant and stores only profile metadata plus the document URI.
+- Raw configuration and private keys are never copied into SharedPreferences or logs.
+- The configuration is re-read and parsed when connecting. If document access is revoked or the file disappears, the user must select it again.
+- Deleting a profile releases its persisted document read grant.
 
-## Quality attributes
-- Stability before throughput.
-- Clear connection states and recoverable errors.
-- Minimal permissions and data collection.
-- Testable provider contracts and deterministic selection logic.
+## Android VPN lifecycle and safety
+- Only Android's system consent flow can authorize the app to create a VPN.
+- The UI must never claim Connected before the backend reports the tunnel UP.
+- Tunnel operations must not block the main thread.
+- Android may revoke VPN authorization at any time; the UI polls backend state to reflect changes.
+- The app should use configurations and endpoints the user is authorized to access.
+
+## Capability boundaries
+- The registry can accept future providers without changing core UI contracts.
+- WireGuard is the only concrete provider currently implemented.
+- Multi-path and automatic failover are capability-gated; they are not currently implemented.
+- Real latency, jitter, packet loss, and throughput measurements remain future work.
+
+## Verification
+Source changes have been committed, but there is no verified build artifact yet. Gradle compilation, unit tests, Android installation, and live tunnel testing remain release gates.
