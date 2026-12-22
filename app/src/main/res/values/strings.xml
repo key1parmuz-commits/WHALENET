@@ -1,4 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="app_name">WHALE NET</string><string name="language">Language</string><string name="connection_status">Connection status</string><string name="not_connected">Not connected</string><string name="engine_pending">The VPN engine is not installed yet. Connection is disabled until a provider adapter is integrated and tested.</string><string name="connect_unavailable">Connection unavailable</string><string name="profiles">Connection profiles</string><string name="add_profile">Add profile</string><string name="no_profiles">No profiles yet. Add a profile name to organize your connection options.</string><string name="delete">Delete</string><string name="profile_name">Profile name</string><string name="provider_label">Provider / protocol label</string><string name="save">Save</string><string name="cancel">Cancel</string><string name="privacy_note">Profile labels are stored locally on this device. No passwords, keys, or configuration secrets are stored by this starter build.</string>
+    <string name="app_name">WHALE NET</string>
+    <string name="language">Language</string>
+    <string name="connection_status">Connection status</string>
+    <string name="not_connected">Not connected</string>
+    <string name="connected">Connected</string>
+    <string name="wireguard_engine_ready">WireGuard connection module</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="please_wait">Please wait…</string>
+    <string name="import_wireguard_config">Import WireGuard configuration</string>
+    <string name="clear_config">Remove configuration from memory</string>
+    <string name="config_loaded">Configuration loaded in memory</string>
+    <string name="config_cleared">Configuration cleared from memory</string>
+    <string name="import_config_first">Import a WireGuard configuration file first.</string>
+    <string name="engine_unavailable">The WireGuard module could not be initialized.</string>
+    <string name="invalid_config">The selected file is not a valid supported WireGuard configuration.</string>
+    <string name="connection_established">The VPN backend confirmed that the tunnel is connected.</string>
+    <string name="connection_failed">Connection could not be confirmed. Check the configuration and network.</string>
+    <string name="disconnected">The tunnel is disconnected.</string>
+    <string name="vpn_permission_denied">VPN permission was not granted.</string>
+    <string name="profiles">Connection profiles</string>
+    <string name="add_profile">Add profile</string>
+    <string name="no_profiles">No profiles yet. Add a profile name to organize your connection options.</string>
+    <string name="delete">Delete</string>
+    <string name="profile_name">Profile name</string>
+    <string name="provider_label">Provider / protocol label</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="privacy_note">Profile labels are stored locally. Imported configuration and private keys stay in memory only and are not written to preferences or logs. Import a trusted configuration for a network you are authorized to use.</string>
 </resources>

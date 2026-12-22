@@ -1,4 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="app_name">WHALE NET</string><string name="language">زبان</string><string name="connection_status">وضعیت اتصال</string><string name="not_connected">متصل نیست</string><string name="engine_pending">موتور VPN هنوز نصب نشده است. تا زمان افزودن و آزمایش ماژول اتصال، اتصال غیرفعال است.</string><string name="connect_unavailable">اتصال هنوز آماده نیست</string><string name="profiles">پروفایل‌های اتصال</string><string name="add_profile">افزودن پروفایل</string><string name="no_profiles">هنوز پروفایلی وجود ندارد. برای مرتب‌سازی گزینه‌های اتصال، یک پروفایل اضافه کنید.</string><string name="delete">حذف</string><string name="profile_name">نام پروفایل</string><string name="provider_label">نام سرویس‌دهنده یا پروتکل</string><string name="save">ذخیره</string><string name="cancel">لغو</string><string name="privacy_note">نام پروفایل‌ها فقط روی این دستگاه ذخیره می‌شود. این نسخه اولیه هیچ رمز، کلید یا اطلاعات محرمانه پیکربندی را ذخیره نمی‌کند.</string>
+    <string name="app_name">WHALE NET</string>
+    <string name="language">زبان</string>
+    <string name="connection_status">وضعیت اتصال</string>
+    <string name="not_connected">متصل نیست</string>
+    <string name="connected">متصل است</string>
+    <string name="wireguard_engine_ready">ماژول اتصال WireGuard</string>
+    <string name="connect">اتصال</string>
+    <string name="disconnect">قطع اتصال</string>
+    <string name="please_wait">لطفاً صبر کنید…</string>
+    <string name="import_wireguard_config">وارد کردن فایل تنظیمات WireGuard</string>
+    <string name="clear_config">پاک کردن تنظیمات از حافظه</string>
+    <string name="config_loaded">تنظیمات فقط در حافظه بارگذاری شد</string>
+    <string name="config_cleared">تنظیمات از حافظه پاک شد</string>
+    <string name="import_config_first">ابتدا فایل تنظیمات WireGuard را وارد کنید.</string>
+    <string name="engine_unavailable">ماژول WireGuard راه‌اندازی نشد.</string>
+    <string name="invalid_config">فایل انتخاب‌شده یک تنظیمات معتبر و پشتیبانی‌شده WireGuard نیست.</string>
+    <string name="connection_established">موتور اتصال، برقرار بودن تونل را تأیید کرد.</string>
+    <string name="connection_failed">اتصال تأیید نشد. تنظیمات و شبکه را بررسی کنید.</string>
+    <string name="disconnected">اتصال قطع شد.</string>
+    <string name="vpn_permission_denied">مجوز VPN از سوی کاربر تأیید نشد.</string>
+    <string name="profiles">پروفایل‌های اتصال</string>
+    <string name="add_profile">افزودن پروفایل</string>
+    <string name="no_profiles">هنوز پروفایلی وجود ندارد. برای مرتب‌سازی گزینه‌های اتصال، یک پروفایل اضافه کنید.</string>
+    <string name="delete">حذف</string>
+    <string name="profile_name">نام پروفایل</string>
+    <string name="provider_label">نام سرویس‌دهنده یا پروتکل</string>
+    <string name="save">ذخیره</string>
+    <string name="cancel">لغو</string>
+    <string name="privacy_note">نام پروفایل‌ها روی دستگاه ذخیره می‌شود؛ اما فایل تنظیمات واردشده و کلید خصوصی فقط در حافظه می‌مانند و در تنظیمات برنامه یا گزارش‌ها نوشته نمی‌شوند. فقط از تنظیمات شبکه‌ای استفاده کنید که مجاز به اتصال به آن هستید.</string>
 </resources>

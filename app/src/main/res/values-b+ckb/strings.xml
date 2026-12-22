@@ -1,4 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="app_name">WHALE NET</string><string name="language">زمان</string><string name="connection_status">دۆخی پەیوەندی</string><string name="not_connected">پەیوەست نەبووە</string><string name="engine_pending">ئێنجینی VPN هێشتا دانەمەزراوە. تا زیادکردن و تاقیکردنەوەی مۆدیولی پەیوەندی، پەیوەندی ناچالاکە.</string><string name="connect_unavailable">پەیوەندی هێشتا ئامادە نییە</string><string name="profiles">پرۆفایلەکانی پەیوەندی</string><string name="add_profile">زیادکردنی پرۆفایل</string><string name="no_profiles">هێشتا هیچ پرۆفایلێک نییە. بۆ ڕێکخستنی هەڵبژاردەکانی پەیوەندی، پرۆفایلێک زیاد بکە.</string><string name="delete">سڕینەوە</string><string name="profile_name">ناوی پرۆفایل</string><string name="provider_label">ناوی دابینکەر یان پرۆتۆکۆڵ</string><string name="save">پاشەکەوتکردن</string><string name="cancel">هەڵوەشاندنەوە</string><string name="privacy_note">ناوی پرۆفایلەکان تەنها لەم ئامێرەدا پاشەکەوت دەکرێن. ئەم وەشانە هیچ وشەی نهێنی، کلیلی نهێنی یان زانیارییەکی هەستیار هەڵناگرێت.</string>
+    <string name="app_name">WHALE NET</string>
+    <string name="language">زمان</string>
+    <string name="connection_status">دۆخی پەیوەندی</string>
+    <string name="not_connected">پەیوەست نەبووە</string>
+    <string name="connected">پەیوەستە</string>
+    <string name="wireguard_engine_ready">مۆدیولی پەیوەندی WireGuard</string>
+    <string name="connect">پەیوەستبوون</string>
+    <string name="disconnect">بڕینی پەیوەندی</string>
+    <string name="please_wait">تکایە چاوەڕێ بکە…</string>
+    <string name="import_wireguard_config">هاوردەکردنی ڕێکخستنی WireGuard</string>
+    <string name="clear_config">سڕینەوەی ڕێکخستن لە بیرگە</string>
+    <string name="config_loaded">ڕێکخستن تەنها لە بیرگە بارکرا</string>
+    <string name="config_cleared">ڕێکخستن لە بیرگە سڕایەوە</string>
+    <string name="import_config_first">سەرەتا پەڕگەی ڕێکخستنی WireGuard هاوردە بکە.</string>
+    <string name="engine_unavailable">مۆدیولی WireGuard نەیتوانی دەست پێ بکات.</string>
+    <string name="invalid_config">پەڕگەی هەڵبژێردراو ڕێکخستنێکی دروستی WireGuard نییە.</string>
+    <string name="connection_established">مۆدیولی پەیوەندی پشتڕاستی کردەوە کە تونێڵەکە پەیوەستە.</string>
+    <string name="connection_failed">پەیوەندی پشتڕاست نەکرایەوە. ڕێکخستن و تۆڕەکە بپشکنە.</string>
+    <string name="disconnected">پەیوەندی پچڕا.</string>
+    <string name="vpn_permission_denied">مۆڵەتی VPN پەسەند نەکرا.</string>
+    <string name="profiles">پرۆفایلەکانی پەیوەندی</string>
+    <string name="add_profile">زیادکردنی پرۆفایل</string>
+    <string name="no_profiles">هێشتا هیچ پرۆفایلێک نییە. بۆ ڕێکخستنی هەڵبژاردەکانی پەیوەندی، پرۆفایلێک زیاد بکە.</string>
+    <string name="delete">سڕینەوە</string>
+    <string name="profile_name">ناوی پرۆفایل</string>
+    <string name="provider_label">ناوی دابینکەر یان پرۆتۆکۆڵ</string>
+    <string name="save">پاشەکەوتکردن</string>
+    <string name="cancel">هەڵوەشاندنەوە</string>
+    <string name="privacy_note">ناوی پرۆفایلەکان لە ئامێرەکەدا پاشەکەوت دەکرێن؛ بەڵام ڕێکخستنی هاوردەکراو و کلیلی تایبەت تەنها لە بیرگە دەمێننەوە و لە ڕێکخستنەکانی ئەپ یان تۆمارەکاندا نانووسرێن. تەنها ڕێکخستنی ئەو تۆڕە بەکاربهێنە کە مۆڵەتی پەیوەندیکردنت پێی هەیە.</string>
 </resources>
