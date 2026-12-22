@@ -146,7 +146,7 @@ private fun readConfiguration(context: Context, uri: Uri): String {
             output.write(buffer, 0, count)
         }
     }
-    return output.toByteArray().toString(Charsets.UTF_8)
+    return String(output.toByteArray(), Charsets.UTF_8)
 }
 
 private fun documentName(context: Context, uri: Uri): String {
